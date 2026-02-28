@@ -14,9 +14,11 @@ import {
 type Props = {
   visible: boolean;
   identifier: string;
-  description: string;
+  type: string;
+  notes: string;
   onChangeIdentifier: (value: string) => void;
-  onChangeDescription: (value: string) => void;
+  onChangeType: (value: string) => void;
+  onChangeNotes: (value: string) => void;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -24,9 +26,11 @@ type Props = {
 export default function AddDetailsDialog({
   visible,
   identifier,
-  description,
+  type,
+  notes,
   onChangeIdentifier,
-  onChangeDescription,
+  onChangeType,
+  onChangeNotes,
   onConfirm,
   onCancel,
 }: Props) {
@@ -82,7 +86,31 @@ export default function AddDetailsDialog({
             <TextInput
               value={identifier}
               onChangeText={onChangeIdentifier}
-              placeholder="Identifier"
+              placeholder="e.g., Bed 15"
+              placeholderTextColor={colors.textSecondary}
+              style={{
+                borderColor: colors.border,
+                borderRadius: 8,
+                borderWidth: 1,
+                color: colors.text,
+                marginBottom: 12,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+              }}
+            />
+            <Text
+              style={{
+                color: colors.textSecondary,
+                fontSize: 14,
+                marginBottom: 6,
+              }}
+            >
+              Type
+            </Text>
+            <TextInput
+              value={type}
+              onChangeText={onChangeType}
+              placeholder="e.g., Receival"
               placeholderTextColor={colors.textSecondary}
               style={{
                 borderColor: colors.border,
@@ -102,12 +130,12 @@ export default function AddDetailsDialog({
                 marginBottom: 6,
               }}
             >
-              Description
+              Notes
             </Text>
             <TextInput
-              value={description}
-              onChangeText={onChangeDescription}
-              placeholder="Description"
+              value={notes}
+              onChangeText={onChangeNotes}
+              placeholder="e.g., ETT 22cm ATT"
               placeholderTextColor={colors.textSecondary}
               multiline
               style={{
@@ -120,9 +148,9 @@ export default function AddDetailsDialog({
                 paddingHorizontal: 12,
                 paddingVertical: 10,
                 textAlignVertical: "top",
+                maxHeight: 120,
               }}
             />
-
             <View
               style={{
                 alignItems: "center",

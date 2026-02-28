@@ -1,13 +1,13 @@
+import { PhotoSetMeta } from "@/types";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { useTheme } from "@react-navigation/native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as FileSystem from "expo-file-system";
-import { useNavigation } from "expo-router";
+import { Stack, useNavigation } from "expo-router";
 import * as React from "react";
 import { Pressable, Text, View } from "react-native";
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import CameraPermissionDialog from "./components/camera-permission-dialog";
-import { useTheme } from "@react-navigation/native";
 import AddDetailsDialog from "./components/add-details-dialog";
-import { PhotoSetMeta } from "@/types";
+import CameraPermissionDialog from "./components/camera-permission-dialog";
 
 export default function CameraCapture() {
   const navigation = useNavigation();
@@ -17,23 +17,34 @@ export default function CameraCapture() {
   const cameraRef = React.useRef<React.ElementRef<typeof CameraView>>(null);
   const [isSaving, setIsSaving] = React.useState(false);
   const [status, setStatus] = React.useState<string | null>(null);
-  const dateOfFirstCapture = React.useRef<string | null>(null);
+  const photoSetCreatedAt = React.useMemo(() => new Date().toISOString(), []);
+  const dateOfPhotoSetInit = React.useMemo(
+    () => photoSetCreatedAt.replace(/[:.]/g, "-"),
+    [photoSetCreatedAt],
+  );
   const photoCount = React.useRef(0);
   const [isDetailModalShowing, setIsDetailModalShowing] = React.useState(false);
   const [identifier, setIdentifier] = React.useState("");
-  const [description, setDescription] = React.useState("");
+  const [type, setType] = React.useState("");
+  const [notes, setNotes] = React.useState("");
 
   React.useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
         <Pressable
-          onPress={() => {setIsDetailModalShowing(true)}}
+          onPress={() => {
+            setIsDetailModalShowing(true);
+          }}
           style={({ pressed }) => [
             { paddingHorizontal: 8, paddingVertical: 6 },
             pressed && { opacity: 0.7 },
           ]}
         >
-          <MaterialCommunityIcons name="pencil-plus-outline" size={24} color={colors.text} />
+          <MaterialCommunityIcons
+            name="pencil-plus-outline"
+            size={24}
+            color={colors.text}
+          />
         </Pressable>
       ),
     });
@@ -41,13 +52,47 @@ export default function CameraCapture() {
 
   const handleConfirmDetails = React.useCallback(() => {
     setIsDetailModalShowing(false);
-  }, []);
+    const photosDir = new FileSystem.Directory(
+      FileSystem.Paths.document,
+      "photos",
+      dateOfPhotoSetInit,
+    );
+    if (!photosDir.exists) {
+      photosDir.create();
+    }
+    const metaFile = new FileSystem.File(photosDir, "meta.json");
+    const meta: PhotoSetMeta = metaFile.exists
+      ? JSON.parse(metaFile.textSync())
+      : {
+          createdAt: photoSetCreatedAt,
+          isCharted: false,
+          photoCount: photoCount.current,
+        };
+    const trimmedIdentifier = identifier.trim();
+    if (trimmedIdentifier) {
+      meta.identifier = trimmedIdentifier;
+    } else {
+      delete meta.identifier;
+    }
+    const trimmedType = type.trim();
+    if (trimmedType) {
+      meta.type = trimmedType;
+    } else {
+      delete meta.type;
+    }
+    delete meta.description;
+    metaFile.write(JSON.stringify(meta));
+
+    const trimmedNotes = notes.trim();
+    const notesFile = new FileSystem.File(photosDir, "notes.txt");
+    if (trimmedNotes) {
+      notesFile.write(trimmedNotes);
+    } else if (notesFile.exists) {
+      notesFile.delete();
+    }
+  }, [dateOfPhotoSetInit, identifier, notes, photoSetCreatedAt, type]);
 
   const handleCapture = React.useCallback(async () => {
-    if (!dateOfFirstCapture.current) {
-      dateOfFirstCapture.current = new Date().toISOString();
-    }
-
     if (isSaving) return;
     setStatus(null);
     if (!cameraRef.current) {
@@ -63,11 +108,10 @@ export default function CameraCapture() {
         return;
       }
 
-      const dirName = dateOfFirstCapture.current.replace(/[:.]/g, "-");
       const photosDir = new FileSystem.Directory(
         FileSystem.Paths.document,
         "photos",
-        dirName,
+        dateOfPhotoSetInit,
       );
 
       // First capture in this session — create dir + meta
@@ -75,23 +119,21 @@ export default function CameraCapture() {
         photosDir.create();
         const metaFile = new FileSystem.File(photosDir, "meta.json");
         const meta: PhotoSetMeta = {
-          createdAt: dateOfFirstCapture.current,
+          createdAt: photoSetCreatedAt,
           isCharted: false,
           photoCount: 0,
         };
-        if (identifier.trim()) meta.identifier = identifier.trim();
-        if (description.trim()) meta.description = description.trim();
         metaFile.write(JSON.stringify(meta));
       }
 
       // First photo becomes the thumbnail, rest get timestamped names
       const filename =
         photoCount.current === 0 ? "thumbnail.jpg" : `photo-${Date.now()}.jpg`;
-      photoCount.current += 1;
 
       const destination = new FileSystem.File(photosDir, filename);
       const source = new FileSystem.File(photo.uri);
       source.move(destination);
+      photoCount.current += 1;
 
       // Update the photo count in meta.json
       const metaFile = new FileSystem.File(photosDir, "meta.json");
@@ -105,31 +147,7 @@ export default function CameraCapture() {
     } finally {
       setIsSaving(false);
     }
-  }, [description, identifier, isSaving]);
-
-  React.useEffect(() => {
-    if (!dateOfFirstCapture.current) return;
-    if (photoCount.current === 0) return;
-
-    const dirName = dateOfFirstCapture.current.replace(/[:.]/g, "-");
-    const photosDir = new FileSystem.Directory(
-      FileSystem.Paths.document,
-      "photos",
-      dirName,
-    );
-    const metaFile = new FileSystem.File(photosDir, "meta.json");
-    const meta: PhotoSetMeta = metaFile.exists
-      ? JSON.parse(metaFile.textSync())
-      : {
-          createdAt: dateOfFirstCapture.current,
-          isCharted: false,
-          photoCount: photoCount.current,
-        };
-
-    meta.identifier = identifier;
-    meta.description = description;
-    metaFile.write(JSON.stringify(meta));
-  }, [description, identifier]);
+  }, [dateOfPhotoSetInit, isSaving, photoSetCreatedAt]);
 
   if (!permission) {
     return (
@@ -145,6 +163,7 @@ export default function CameraCapture() {
 
   return (
     <View style={{ flex: 1 }}>
+      <Stack.Screen options={{ title: identifier + (type ? `—${type}` : "") }} />
       <CameraView ref={cameraRef} style={{ flex: 1 }} facing="back" />
       <View
         style={{
@@ -208,9 +227,11 @@ export default function CameraCapture() {
       <AddDetailsDialog
         visible={isDetailModalShowing}
         identifier={identifier}
-        description={description}
+        type={type}
+        notes={notes}
         onChangeIdentifier={setIdentifier}
-        onChangeDescription={setDescription}
+        onChangeType={setType}
+        onChangeNotes={setNotes}
         onCancel={() => setIsDetailModalShowing(false)}
         onConfirm={handleConfirmDetails}
       />

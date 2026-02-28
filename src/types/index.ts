@@ -3,6 +3,7 @@ export type PhotoSetMeta = {
   isCharted: boolean;
   photoCount: number;
   identifier?: string;
+  type?: string;
   description?: string;
 };
 

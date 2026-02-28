@@ -15,6 +15,7 @@ export default function MainList() {
   const [photoSets, setPhotoSets] = React.useState<PhotoSet[]>([]);
   const [status, setStatus] = React.useState<string | null>(null);
 
+  // necessary to update the list when we pop camera-capture off nav stack
   useFocusEffect(
     React.useCallback(() => {
       // Load photos here
@@ -26,18 +27,28 @@ export default function MainList() {
         photosDir.create();
       }
       const dirs = photosDir.list();
-      console.log("dirs", dirs);
       setPhotoSets(
-        dirs.map((dir) => {
-          const metaFile = new FileSystem.File(dir, "meta.json");
-          const meta: PhotoSetMeta = JSON.parse(metaFile.textSync());
-          const thumbnailFile = new FileSystem.File(dir, "thumbnail.jpg");
-          return {
-            key: dir.name,
-            thumbnailUri: thumbnailFile.uri,
-            meta,
-          };
-        }),
+        dirs
+          .map((dir) => {
+            const metaFile = new FileSystem.File(dir, "meta.json");
+            const meta: PhotoSetMeta = JSON.parse(metaFile.textSync());
+            if (meta.photoCount === 0) {
+              dir.delete();
+              return null;
+            }
+            const thumbnailFile = new FileSystem.File(dir, "thumbnail.jpg");
+            return {
+              key: dir.name,
+              thumbnailUri: thumbnailFile.uri,
+              meta,
+            };
+          })
+          .filter((item): item is PhotoSet => item !== null)
+          .sort(
+            (a, b) =>
+              new Date(a.meta.createdAt).getTime() -
+              new Date(b.meta.createdAt).getTime(),
+          ),
       );
     }, []),
   );
@@ -132,7 +143,9 @@ export default function MainList() {
                           fontSize: 16,
                         }}
                       >
-                        {item.meta.description ?? "No description provided"}
+                        {item.meta.type ??
+                          item.meta.description ??
+                          "No type provided"}
                       </Text>
                     </View>
                     <Image

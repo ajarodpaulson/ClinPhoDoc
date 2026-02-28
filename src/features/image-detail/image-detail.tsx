@@ -1,11 +1,11 @@
 import React from "react";
 
 import { PhotoSetMeta } from "@/types";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import Fontisto from "@expo/vector-icons/Fontisto";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useTheme } from "@react-navigation/native";
 import * as FileSystem from "expo-file-system";
-import { useLocalSearchParams, useNavigation } from "expo-router";
+import { Stack, useLocalSearchParams, useNavigation } from "expo-router";
 import { Image, Pressable, View, useWindowDimensions } from "react-native";
 import { Gallery } from "react-native-zoom-toolkit";
 
@@ -27,6 +27,8 @@ export default function ImageDetail() {
   const [isLoading, setIsLoading] = React.useState(true);
   const [hasError, setHasError] = React.useState(false);
   const [isCharted, setIsCharted] = React.useState(false);
+  const [title, setTitle] = React.useState("");
+  const [type, setType] = React.useState("");
 
   const parsePhotoTimestamp = (name: string) => {
     const match = /^photo-(\d+)\.jpg$/.exec(name);
@@ -44,42 +46,42 @@ export default function ImageDetail() {
       if (!photosDir.exists) return;
 
       const metaFile = new FileSystem.File(photosDir, "meta.json");
-      const meta: PhotoSetMeta = metaFile.exists
-        ? JSON.parse(metaFile.textSync())
-        : {
-            createdAt: new Date().toISOString(),
-            isCharted: false,
-            photoCount: 0,
-          };
-      meta.isCharted = true;
+      const meta: PhotoSetMeta = JSON.parse(metaFile.textSync());
+      meta.isCharted = !isCharted;
       metaFile.write(JSON.stringify(meta));
-      setIsCharted(true);
+      setIsCharted(!isCharted);
+      setIsCharted((prev) => {
+        console.log(prev);
+        return prev;
+      });
     } catch (error) {
       setHasError(true);
     }
-  }, [photoSetRn]);
+  }, [photoSetRn, isCharted]);
 
   React.useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
         <Pressable
           onPress={handleMarkCharted}
-          disabled={isCharted}
           style={({ pressed }) => [
-            { paddingHorizontal: 8, paddingVertical: 6 },
+            {
+              paddingHorizontal: 8,
+              paddingVertical: 6,
+              borderRadius: 999,
+            },
             pressed && { opacity: 0.7 },
-            isCharted && { opacity: 0.6 },
           ]}
         >
-          <Ionicons
-            name="checkmark"
-            size={22}
-            color={isCharted ? colors.primary : colors.text}
+          <Fontisto
+            name={isCharted ? "checkbox-active" : "checkbox-passive"}
+            size={24}
+            color={colors.text}
           />
         </Pressable>
       ),
     });
-  }, [colors.primary, colors.text, handleMarkCharted, isCharted, navigation]);
+  }, [colors.text, handleMarkCharted, isCharted, navigation]);
 
   React.useEffect(() => {
     setIsLoading(true);
@@ -113,6 +115,8 @@ export default function ImageDetail() {
       if (metaFile.exists) {
         const meta: PhotoSetMeta = JSON.parse(metaFile.textSync());
         setIsCharted(Boolean(meta.isCharted));
+        setTitle(meta.identifier ?? "");
+        setType(meta.type ?? meta.description ?? "");
       } else {
         setIsCharted(false);
       }
@@ -185,6 +189,7 @@ export default function ImageDetail() {
         flex: 1,
       }}
     >
+      <Stack.Screen options={{ title: title + (type ? `—${type}` : "") }} />
       <Gallery
         data={photos}
         renderItem={renderItem}
