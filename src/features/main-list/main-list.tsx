@@ -9,11 +9,140 @@ import BottomBar from "./components/bottom-bar";
 
 import { PhotoSet, PhotoSetMeta } from "@/types";
 import { useTheme } from "@react-navigation/native";
+import ErrorScreen from "@/components/error-screen";
 
 export default function MainList() {
   const { colors } = useTheme();
   const [photoSets, setPhotoSets] = React.useState<PhotoSet[]>([]);
-  const [status, setStatus] = React.useState<string | null>(null);
+  const [isChartedOpen, setIsChartedOpen] = React.useState(false);
+  const [hasError, setHasError] = React.useState(false);
+
+  const unchartedSets = React.useMemo(
+    () => photoSets.filter((item) => !item.meta.isCharted),
+    [photoSets],
+  );
+  const chartedSets = React.useMemo(
+    () => photoSets.filter((item) => item.meta.isCharted),
+    [photoSets],
+  );
+
+  const renderPhotoSetItem = React.useCallback(
+    ({ item }: { item: PhotoSet }) => {
+      return (
+        <View
+          style={{
+            alignItems: "center",
+            flexDirection: "row",
+            gap: 12,
+            justifyContent: "flex-start",
+            width: "100%",
+          }}
+        >
+          <Pressable
+            onPress={() => handleMarkCharted(item.key, !item.meta.isCharted)}
+          >
+            <Ionicons
+              name={
+                item.meta.isCharted ? "radio-button-on" : "radio-button-off"
+              }
+              size={24}
+              color={colors.text}
+            />
+          </Pressable>
+          <Link
+            href={{
+              pathname: `/(core)/image-detail/${item.key}`,
+            }}
+            asChild
+          >
+            <Pressable
+              style={{
+                alignItems: "center",
+                flex: 1,
+                flexDirection: "row",
+                minWidth: 0,
+              }}
+            >
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                  style={{
+                    color: colors.text,
+                    fontSize: 20,
+                  }}
+                >
+                  {item.meta.identifier ?? "No title provided"}
+                </Text>
+                <Text
+                  style={{
+                    color: colors.textSecondary,
+                    fontSize: 16,
+                  }}
+                >
+                  {new Date(item.meta.createdAt).toLocaleString(undefined, {
+                    month: "2-digit",
+                    day: "2-digit",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false,
+                  })}
+                </Text>
+                <Text
+                  style={{
+                    color: colors.textSecondary,
+                    fontSize: 16,
+                  }}
+                >
+                  {item.meta.type ??
+                    item.meta.description ??
+                    "No type provided"}
+                </Text>
+              </View>
+              <Image
+                src={item.thumbnailUri}
+                style={{ height: 56, width: 56 }}
+              />
+            </Pressable>
+          </Link>
+        </View>
+      );
+    },
+    [colors.text, colors.textSecondary, handleMarkCharted],
+  );
+
+  const handleMarkCharted = React.useCallback(
+    (photoSetRn: string, nextIsCharted: boolean) => {
+      if (!photoSetRn) return;
+      try {
+        const photosDir = new FileSystem.Directory(
+          FileSystem.Paths.document,
+          "photos",
+          photoSetRn,
+        );
+        if (!photosDir.exists) return;
+
+        const metaFile = new FileSystem.File(photosDir, "meta.json");
+        const meta: PhotoSetMeta = JSON.parse(metaFile.textSync());
+        meta.isCharted = nextIsCharted;
+        metaFile.write(JSON.stringify(meta));
+
+        setPhotoSets((prev) =>
+          prev.map((photoSet) =>
+            photoSet.key === photoSetRn
+              ? {
+                  ...photoSet,
+                  meta: { ...photoSet.meta, isCharted: nextIsCharted },
+                }
+              : photoSet,
+          ),
+        );
+      } catch (error) {
+        setHasError(true);
+      }
+    },
+    [],
+  );
+
+  const keyExtractor = React.useCallback((item: PhotoSet) => item.key, []);
 
   // necessary to update the list when we pop camera-capture off nav stack
   useFocusEffect(
@@ -52,6 +181,11 @@ export default function MainList() {
       );
     }, []),
   );
+
+   if (hasError) {
+      return <ErrorScreen />;
+    }
+
   return (
     <View style={{ flex: 1 }}>
       <View
@@ -64,9 +198,21 @@ export default function MainList() {
           paddingTop: 24,
         }}
       >
+        {
+            unchartedSets.length === 0 &&
+               <Text
+                  style={{
+                    color: colors.textSecondary,
+                    fontSize: 16,
+                    fontWeight: "400",
+                  }}
+                >
+                  All photos are charted on
+                </Text>
+        }
         <FlatList
-          data={photoSets}
-          keyExtractor={(item) => item.key}
+          data={unchartedSets}
+          keyExtractor={keyExtractor}
           style={{ flex: 1, width: "100%" }}
           contentContainerStyle={{
             gap: 12,
@@ -75,115 +221,57 @@ export default function MainList() {
             paddingBottom: 96,
             width: "100%",
           }}
-          renderItem={({ item, index }) => {
-            return (
-              <View
-                style={{
-                  alignItems: "center",
-                  flexDirection: "row",
-                  gap: 12,
-                  justifyContent: "flex-start",
-                  width: "100%",
-                }}
+          renderItem={renderPhotoSetItem}
+          ListFooterComponent={
+            <View style={{ marginTop: 16, width: "100%" }}>
+              <Pressable
+                hitSlop={{ top: 8, bottom: 8, left: 0, right: 0 }}
+                onPress={() => setIsChartedOpen((prev) => !prev)}
+                style={({ pressed }) => [
+                  {
+                    alignItems: "center",
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    paddingHorizontal: 4,
+                    paddingVertical: 12,
+                  },
+                  pressed && { opacity: 0.7 },
+                ]}
               >
-                <Pressable onPress={() => {}}>
-                  <Ionicons
-                    name={
-                      item.meta.isCharted
-                        ? "radio-button-on"
-                        : "radio-button-off"
-                    }
-                    size={24}
-                    color={colors.text}
-                  />
-                </Pressable>
-                <Link
-                  href={{
-                    pathname: `/(core)/image-detail/${item.key}`,
+                <Text
+                  style={{
+                    color: colors.text,
+                    fontSize: 18,
+                    fontWeight: "600",
                   }}
-                  asChild
                 >
-                  <Pressable
-                    style={{
-                      alignItems: "center",
-                      flex: 1,
-                      flexDirection: "row",
-                      minWidth: 0,
-                    }}
-                  >
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text
-                        style={{
-                          color: colors.text,
-                          fontSize: 20,
-                        }}
-                      >
-                        {item.meta.identifier ?? "No title provided"}
-                      </Text>
-                      <Text
-                        style={{
-                          color: colors.textSecondary,
-                          fontSize: 16,
-                        }}
-                      >
-                        {new Date(item.meta.createdAt).toLocaleString(
-                          undefined,
-                          {
-                            month: "2-digit",
-                            day: "2-digit",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            hour12: false,
-                          },
-                        )}
-                      </Text>
-                      <Text
-                        style={{
-                          color: colors.textSecondary,
-                          fontSize: 16,
-                        }}
-                      >
-                        {item.meta.type ??
-                          item.meta.description ??
-                          "No type provided"}
-                      </Text>
-                    </View>
-                    <Image
-                      src={item.thumbnailUri}
-                      style={{ height: 56, width: 56 }}
-                    />
-                  </Pressable>
-                </Link>
-              </View>
-            );
-          }}
+                  Completed
+                </Text>
+                <Ionicons
+                  name={isChartedOpen ? "chevron-up" : "chevron-down"}
+                  size={20}
+                  color={colors.text}
+                />
+              </Pressable>
+              {isChartedOpen && (
+                <FlatList
+                  data={chartedSets}
+                  keyExtractor={keyExtractor}
+                  renderItem={renderPhotoSetItem}
+                  scrollEnabled={false}
+                  contentContainerStyle={{
+                    gap: 12,
+                    paddingBottom: 8,
+                    paddingTop: 8,
+                    width: "100%",
+                  }}
+                />
+              )}
+            </View>
+          }
         />
         <BottomBar />
       </View>
-      {status ? (
-        <View
-          style={{
-            alignItems: "center",
-            left: 16,
-            position: "absolute",
-            right: 16,
-            top: 48,
-          }}
-        >
-          <Text
-            style={{
-              backgroundColor: "rgba(0, 0, 0, 0.7)",
-              borderRadius: 12,
-              color: "#ffffff",
-              overflow: "hidden",
-              paddingHorizontal: 12,
-              paddingVertical: 6,
-            }}
-          >
-            {status}
-          </Text>
-        </View>
-      ) : null}
     </View>
   );
 }

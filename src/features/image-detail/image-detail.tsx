@@ -8,6 +8,7 @@ import * as FileSystem from "expo-file-system";
 import { Stack, useLocalSearchParams, useNavigation } from "expo-router";
 import { Image, Pressable, View, useWindowDimensions } from "react-native";
 import { Gallery } from "react-native-zoom-toolkit";
+import ErrorScreen from "@/components/error-screen";
 
 type PhotoItem = {
   key: string;
@@ -50,10 +51,6 @@ export default function ImageDetail() {
       meta.isCharted = !isCharted;
       metaFile.write(JSON.stringify(meta));
       setIsCharted(!isCharted);
-      setIsCharted((prev) => {
-        console.log(prev);
-        return prev;
-      });
     } catch (error) {
       setHasError(true);
     }
