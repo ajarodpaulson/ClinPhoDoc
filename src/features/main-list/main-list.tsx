@@ -198,6 +198,18 @@ export default function MainList() {
           paddingTop: 24,
         }}
       >
+        {
+            unchartedSets.length === 0 &&
+               <Text
+                  style={{
+                    color: colors.textSecondary,
+                    fontSize: 16,
+                    fontWeight: "400",
+                  }}
+                >
+                  All photos are charted on
+                </Text>
+        }
         <FlatList
           data={unchartedSets}
           keyExtractor={keyExtractor}
