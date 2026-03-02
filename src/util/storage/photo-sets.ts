@@ -1,5 +1,6 @@
 import { PhotoSetMeta } from "@/types";
 import * as FileSystem from "expo-file-system";
+import * as Notifications from "expo-notifications";
 
 const getPhotoSetDir = (dirName: string) =>
   new FileSystem.Directory(FileSystem.Paths.document, "photos", dirName);
@@ -69,9 +70,31 @@ const updatePhotoSetNotes = (dirName: string, updatedNotes: string) => {
   }
 };
 
+const cleanupEmptyPhotoSets = async (dirs: FileSystem.Directory[]) => {
+  for (const dir of dirs) {
+    const metaFile = new FileSystem.File(dir, "meta.json");
+    let meta: PhotoSetMeta;
+    try {
+      meta = JSON.parse(metaFile.textSync());
+    } catch (error) {
+      dir.delete();
+      continue;
+    }
+    if (meta.photoCount === 0) {
+      if (meta.notificationId) {
+        await Notifications.cancelScheduledNotificationAsync(
+          meta.notificationId,
+        );
+      }
+      dir.delete();
+    }
+  }
+};
+
 export default {
   createPhotoSetDir,
   addPhotoToPhotoSetDir,
   updatePhotoSetMeta,
   updatePhotoSetNotes,
+  cleanupEmptyPhotoSets,
 };

@@ -8,6 +8,7 @@ import { FlatList, Image, Pressable, Text, View } from "react-native";
 import BottomBar from "./components/bottom-bar";
 
 import { PhotoSet, PhotoSetMeta } from "@/types";
+import photoSetStorage from "@/util/storage/photo-sets";
 import { useTheme } from "@react-navigation/native";
 import ErrorScreen from "@/components/error-screen";
 
@@ -24,6 +25,39 @@ export default function MainList() {
   const chartedSets = React.useMemo(
     () => photoSets.filter((item) => item.meta.isCharted),
     [photoSets],
+  );
+
+  const handleMarkCharted = React.useCallback(
+    (photoSetRn: string, nextIsCharted: boolean) => {
+      if (!photoSetRn) return;
+      try {
+        const photosDir = new FileSystem.Directory(
+          FileSystem.Paths.document,
+          "photos",
+          photoSetRn,
+        );
+        if (!photosDir.exists) return;
+
+        const metaFile = new FileSystem.File(photosDir, "meta.json");
+        const meta: PhotoSetMeta = JSON.parse(metaFile.textSync());
+        meta.isCharted = nextIsCharted;
+        metaFile.write(JSON.stringify(meta));
+
+        setPhotoSets((prev) =>
+          prev.map((photoSet) =>
+            photoSet.key === photoSetRn
+              ? {
+                  ...photoSet,
+                  meta: { ...photoSet.meta, isCharted: nextIsCharted },
+                }
+              : photoSet,
+          ),
+        );
+      } catch (error) {
+        setHasError(true);
+      }
+    },
+    [],
   );
 
   const renderPhotoSetItem = React.useCallback(
@@ -109,76 +143,46 @@ export default function MainList() {
     [colors.text, colors.textSecondary, handleMarkCharted],
   );
 
-  const handleMarkCharted = React.useCallback(
-    (photoSetRn: string, nextIsCharted: boolean) => {
-      if (!photoSetRn) return;
-      try {
-        const photosDir = new FileSystem.Directory(
-          FileSystem.Paths.document,
-          "photos",
-          photoSetRn,
-        );
-        if (!photosDir.exists) return;
-
-        const metaFile = new FileSystem.File(photosDir, "meta.json");
-        const meta: PhotoSetMeta = JSON.parse(metaFile.textSync());
-        meta.isCharted = nextIsCharted;
-        metaFile.write(JSON.stringify(meta));
-
-        setPhotoSets((prev) =>
-          prev.map((photoSet) =>
-            photoSet.key === photoSetRn
-              ? {
-                  ...photoSet,
-                  meta: { ...photoSet.meta, isCharted: nextIsCharted },
-                }
-              : photoSet,
-          ),
-        );
-      } catch (error) {
-        setHasError(true);
-      }
-    },
-    [],
-  );
-
   const keyExtractor = React.useCallback((item: PhotoSet) => item.key, []);
 
   // necessary to update the list when we pop camera-capture off nav stack
   useFocusEffect(
     React.useCallback(() => {
-      // Load photos here
-      const photosDir = new FileSystem.Directory(
-        FileSystem.Paths.document,
-        "photos",
-      );
-      if (!photosDir.exists) {
-        photosDir.create();
-      }
-      const dirs = photosDir.list();
-      setPhotoSets(
-        dirs
-          .map((dir) => {
-            const metaFile = new FileSystem.File(dir, "meta.json");
-            const meta: PhotoSetMeta = JSON.parse(metaFile.textSync());
-            if (meta.photoCount === 0) {
-              dir.delete();
-              return null;
-            }
-            const thumbnailFile = new FileSystem.File(dir, "thumbnail.jpg");
-            return {
-              key: dir.name,
-              thumbnailUri: thumbnailFile.uri,
-              meta,
-            };
-          })
-          .filter((item): item is PhotoSet => item !== null)
-          .sort(
-            (a, b) =>
-              new Date(a.meta.createdAt).getTime() -
-              new Date(b.meta.createdAt).getTime(),
-          ),
-      );
+      const loadPhotoSets = async () => {
+        try {
+          const photosDir = new FileSystem.Directory(
+            FileSystem.Paths.document,
+            "photos",
+          );
+          if (!photosDir.exists) {
+            photosDir.create();
+          }
+          const dirs = photosDir.list();
+          await photoSetStorage.cleanupEmptyPhotoSets(dirs);
+          const cleanedDirs = photosDir.list();
+          setPhotoSets(
+            cleanedDirs
+              .map((dir) => {
+                const metaFile = new FileSystem.File(dir, "meta.json");
+                const meta: PhotoSetMeta = JSON.parse(metaFile.textSync());
+                const thumbnailFile = new FileSystem.File(dir, "thumbnail.jpg");
+                return {
+                  key: dir.name,
+                  thumbnailUri: thumbnailFile.uri,
+                  meta,
+                };
+              })
+              .sort(
+                (a, b) =>
+                  new Date(a.meta.createdAt).getTime() -
+                  new Date(b.meta.createdAt).getTime(),
+              ),
+          );
+        } catch (error) {
+          setHasError(true);
+        }
+      };
+      loadPhotoSets();
     }, []),
   );
 

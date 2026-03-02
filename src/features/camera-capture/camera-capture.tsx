@@ -1,8 +1,10 @@
 import { PhotoSetMeta } from "@/types";
+import { registerForPushNotificationsAsync } from "@/util/notification/register-push-notifications";
 import photoSetStorage from "@/util/storage/photo-sets";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@react-navigation/native";
 import { CameraView, useCameraPermissions } from "expo-camera";
+import * as Notifications from "expo-notifications";
 import { Stack, useNavigation } from "expo-router";
 import * as React from "react";
 import { Pressable, Text, View } from "react-native";
@@ -26,6 +28,23 @@ export default function CameraCapture() {
   React.useEffect(() => {
     const id = photoSetStorage.createPhotoSetDir();
     setDirName(id);
+
+    const scheduleNotification = async () => {
+      const result = await registerForPushNotificationsAsync();
+      if (result === "granted") {
+        const notificationId = await Notifications.scheduleNotificationAsync({
+          content: {
+            title: "You have uncharted photos!",
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+            seconds: 10,
+          },
+        });
+        photoSetStorage.updatePhotoSetMeta(id, { notificationId });
+      }
+    };
+    scheduleNotification();
   }, []);
 
   React.useLayoutEffect(() => {
