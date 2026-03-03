@@ -4,6 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import * as FileSystem from "expo-file-system";
 import { Link, useFocusEffect } from "expo-router";
 import { FlatList, Image, Pressable, Text, View } from "react-native";
+import { Swipeable } from "react-native-gesture-handler";
 
 import BottomBar from "./components/bottom-bar";
 
@@ -60,87 +61,124 @@ export default function MainList() {
     [],
   );
 
+  const handleDelete = React.useCallback(async (photoSetKey: string) => {
+    if (!photoSetKey) return;
+    try {
+      await photoSetStorage.deletePhotoSetDir(photoSetKey);
+      setPhotoSets((prev) =>
+        prev.filter((photoSet) => photoSet.key !== photoSetKey),
+      );
+    } catch (error) {
+      setHasError(true);
+    }
+  }, []);
+
   const renderPhotoSetItem = React.useCallback(
     ({ item }: { item: PhotoSet }) => {
       return (
-        <View
-          style={{
-            alignItems: "center",
-            flexDirection: "row",
-            gap: 12,
-            justifyContent: "flex-start",
-            width: "100%",
-          }}
-        >
-          <Pressable
-            onPress={() => handleMarkCharted(item.key, !item.meta.isCharted)}
-          >
-            <Ionicons
-              name={
-                item.meta.isCharted ? "radio-button-on" : "radio-button-off"
-              }
-              size={24}
-              color={colors.text}
-            />
-          </Pressable>
-          <Link
-            href={{
-              pathname: `/(core)/image-detail/${item.key}`,
-            }}
-            asChild
-          >
+        <Swipeable
+          overshootRight={false}
+          renderRightActions={() => (
             <Pressable
+              onPress={() => handleDelete(item.key)}
               style={{
                 alignItems: "center",
-                flex: 1,
-                flexDirection: "row",
-                minWidth: 0,
+                backgroundColor: colors.error,
+                height: "100%",
+                justifyContent: "center",
+                minWidth: 64,
+                paddingHorizontal: 16,
               }}
             >
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text
-                  style={{
-                    color: colors.text,
-                    fontSize: 20,
-                  }}
-                >
-                  {item.meta.identifier ?? "No title provided"}
-                </Text>
-                <Text
-                  style={{
-                    color: colors.textSecondary,
-                    fontSize: 16,
-                  }}
-                >
-                  {new Date(item.meta.createdAt).toLocaleString(undefined, {
-                    month: "2-digit",
-                    day: "2-digit",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: false,
-                  })}
-                </Text>
-                <Text
-                  style={{
-                    color: colors.textSecondary,
-                    fontSize: 16,
-                  }}
-                >
-                  {item.meta.type ??
-                    item.meta.description ??
-                    "No type provided"}
-                </Text>
-              </View>
-              <Image
-                src={item.thumbnailUri}
-                style={{ height: 56, width: 56 }}
+              <Ionicons name="trash" size={20} color={colors.text} />
+            </Pressable>
+          )}
+        >
+          <View
+            style={{
+              alignItems: "center",
+              flexDirection: "row",
+              gap: 12,
+              justifyContent: "flex-start",
+              width: "100%",
+            }}
+          >
+            <Pressable
+              onPress={() => handleMarkCharted(item.key, !item.meta.isCharted)}
+            >
+              <Ionicons
+                name={
+                  item.meta.isCharted ? "radio-button-on" : "radio-button-off"
+                }
+                size={24}
+                color={colors.text}
               />
             </Pressable>
-          </Link>
-        </View>
+            <Link
+              href={{
+                pathname: `/(core)/image-detail/${item.key}`,
+              }}
+              asChild
+            >
+              <Pressable
+                style={{
+                  alignItems: "center",
+                  flex: 1,
+                  flexDirection: "row",
+                  minWidth: 0,
+                }}
+              >
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text
+                    style={{
+                      color: colors.text,
+                      fontSize: 20,
+                    }}
+                  >
+                    {item.meta.identifier ?? "No title provided"}
+                  </Text>
+                  <Text
+                    style={{
+                      color: colors.textSecondary,
+                      fontSize: 16,
+                    }}
+                  >
+                    {new Date(item.meta.createdAt).toLocaleString(undefined, {
+                      month: "2-digit",
+                      day: "2-digit",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: false,
+                    })}
+                  </Text>
+                  <Text
+                    style={{
+                      color: colors.textSecondary,
+                      fontSize: 16,
+                    }}
+                  >
+                    {item.meta.type ??
+                      item.meta.description ??
+                      "No type provided"}
+                  </Text>
+                </View>
+                <Image
+                  src={item.thumbnailUri}
+                  style={{ height: 56, width: 56 }}
+                />
+              </Pressable>
+            </Link>
+          </View>
+        </Swipeable>
       );
     },
-    [colors.text, colors.textSecondary, handleMarkCharted],
+    [
+      colors.error,
+      colors.text,
+      colors.textSecondary,
+      handleDelete,
+      handleMarkCharted,
+    ],
   );
 
   const keyExtractor = React.useCallback((item: PhotoSet) => item.key, []);
