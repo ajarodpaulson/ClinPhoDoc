@@ -1,0 +1,100 @@
+import { PhotoSetMeta } from "@/types";
+import * as FileSystem from "expo-file-system";
+import * as Notifications from "expo-notifications";
+
+const getPhotoSetDir = (dirName: string) =>
+  new FileSystem.Directory(FileSystem.Paths.document, "photos", dirName);
+
+const createPhotoSetDir = (): string => {
+  const photoSetCreatedAt = new Date().toISOString();
+  const dirName = photoSetCreatedAt.replace(/[:.]/g, "-");
+  const photosDir = getPhotoSetDir(dirName);
+
+  if (!photosDir.exists) {
+    photosDir.create();
+    const metaFile = new FileSystem.File(photosDir, "meta.json");
+    const meta: PhotoSetMeta = {
+      createdAt: photoSetCreatedAt,
+      isCharted: false,
+      photoCount: 0,
+    };
+    metaFile.write(JSON.stringify(meta));
+  }
+
+  return dirName;
+};
+
+// invariant: metaFile must already exist
+const addPhotoToPhotoSetDir = ({
+  dirName,
+  currentFilename,
+}: {
+  dirName: string;
+  currentFilename: string;
+}) => {
+  const photosDir = getPhotoSetDir(dirName);
+
+  const metaFile = new FileSystem.File(photosDir, "meta.json");
+  const meta = JSON.parse(metaFile.textSync());
+  const photoCount = meta.photoCount;
+  const destinationFilename =
+    photoCount === 0 ? "thumbnail.jpg" : `photo-${Date.now()}.jpg`;
+  const destination = new FileSystem.File(photosDir, destinationFilename);
+  const source = new FileSystem.File(currentFilename);
+  source.move(destination);
+
+  meta.photoCount += 1;
+
+  metaFile.write(JSON.stringify(meta));
+};
+
+const updatePhotoSetMeta = (
+  dirName: string,
+  updatedData: Partial<PhotoSetMeta>,
+) => {
+  const metaFile = new FileSystem.File(getPhotoSetDir(dirName), "meta.json");
+  const meta = JSON.parse(metaFile.textSync());
+
+  for (const [key, value] of Object.entries(updatedData)) {
+    meta[key] = value || undefined;
+  }
+  metaFile.write(JSON.stringify(meta));
+};
+
+const updatePhotoSetNotes = (dirName: string, updatedNotes: string) => {
+  const notesFile = new FileSystem.File(getPhotoSetDir(dirName), "notes.txt");
+  if (updatedNotes) {
+    notesFile.write(updatedNotes);
+  } else {
+    notesFile.delete();
+  }
+};
+
+const cleanupEmptyPhotoSets = async (dirs: FileSystem.Directory[]) => {
+  for (const dir of dirs) {
+    const metaFile = new FileSystem.File(dir, "meta.json");
+    let meta: PhotoSetMeta;
+    try {
+      meta = JSON.parse(metaFile.textSync());
+    } catch (error) {
+      dir.delete();
+      continue;
+    }
+    if (meta.photoCount === 0) {
+      if (meta.notificationId) {
+        await Notifications.cancelScheduledNotificationAsync(
+          meta.notificationId,
+        );
+      }
+      dir.delete();
+    }
+  }
+};
+
+export default {
+  createPhotoSetDir,
+  addPhotoToPhotoSetDir,
+  updatePhotoSetMeta,
+  updatePhotoSetNotes,
+  cleanupEmptyPhotoSets,
+};
