@@ -4,7 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import * as FileSystem from "expo-file-system";
 import { Link, useFocusEffect } from "expo-router";
 import { FlatList, Image, Pressable, Text, View } from "react-native";
-import { Swipeable } from "react-native-gesture-handler";
+import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import BottomBar from "./components/bottom-bar";
 
@@ -76,7 +76,7 @@ export default function MainList() {
   const renderPhotoSetItem = React.useCallback(
     ({ item }: { item: PhotoSet }) => {
       return (
-        <Swipeable
+        <ReanimatedSwipeable
           overshootRight={false}
           renderRightActions={() => (
             <Pressable
@@ -169,7 +169,7 @@ export default function MainList() {
               </Pressable>
             </Link>
           </View>
-        </Swipeable>
+        </ReanimatedSwipeable>
       );
     },
     [

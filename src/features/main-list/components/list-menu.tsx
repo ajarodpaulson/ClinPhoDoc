@@ -1,5 +1,5 @@
 import { Entypo } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import {
   Menu,
   MenuOption,
@@ -7,6 +7,8 @@ import {
   MenuTrigger,
   renderers,
 } from "react-native-popup-menu";
+
+import photoSetStorage from "@/util/storage/photo-sets";
 
 import { useTheme } from "@react-navigation/native";
 import BottomBar from "./bottom-bar";
@@ -41,8 +43,23 @@ export default function ListMenu({ showBottomBar = false }: ListMenuProps) {
         </MenuTrigger>
         <MenuOptions>
           <MenuOption onSelect={() => alert(`Save`)} text="Save" />
-          <MenuOption onSelect={() => alert(`Delete`)}>
-            <Text style={{ color: "red" }}>Delete</Text>
+          <MenuOption
+            onSelect={() =>
+              Alert.alert(
+                "Are you sure?",
+                "This will permanently remove all photos.",
+                [
+                  { text: "Cancel", style: "cancel" },
+                  {
+                    text: "Delete all",
+                    style: "destructive",
+                    onPress: () => photoSetStorage.deleteAllPhotoSets(),
+                  },
+                ],
+              )
+            }
+          >
+            <Text style={{ color: colors.error }}>Delete all</Text>
           </MenuOption>
           <MenuOption
             onSelect={() => alert(`Not called`)}

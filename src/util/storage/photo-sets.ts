@@ -87,6 +87,21 @@ const deletePhotoSetDir = async (dirName: string) => {
   dir.delete();
 };
 
+const deleteAllPhotoSets = async () => {
+  const photosDir = new FileSystem.Directory(
+    FileSystem.Paths.document,
+    "photos",
+  );
+
+  if (!photosDir.exists) return;
+
+  const allPhotoSetDirs = photosDir.list();
+
+  await Promise.all(
+    allPhotoSetDirs.map((photoSetDir) => deletePhotoSetDir(photoSetDir.name)),
+  );
+};
+
 const cleanupEmptyPhotoSets = async (dirs: FileSystem.Directory[]) => {
   for (const dir of dirs) {
     const metaFile = new FileSystem.File(dir, "meta.json");
@@ -114,5 +129,6 @@ export default {
   updatePhotoSetMeta,
   updatePhotoSetNotes,
   deletePhotoSetDir,
+  deleteAllPhotoSets,
   cleanupEmptyPhotoSets,
 };
