@@ -34,11 +34,13 @@ export default function CameraCapture() {
       if (result === "granted") {
         const notificationId = await Notifications.scheduleNotificationAsync({
           content: {
-            title: "You have uncharted photos!",
+            title: "ClinPhoDoc",
+            body: "You have uncharted photos!",
+            interruptionLevel: "timeSensitive",
           },
           trigger: {
             type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-            seconds: 10,
+            seconds: 3600,
           },
         });
         photoSetStorage.updatePhotoSetMeta(id, { notificationId });
