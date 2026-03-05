@@ -12,6 +12,7 @@ import photoSetStorage from "@/util/storage/photo-sets";
 
 import { useTheme } from "@react-navigation/native";
 import BottomBar from "./bottom-bar";
+import { usePhotoSetsRefresh } from "../photo-sets-context";
 
 type ListMenuProps = {
   showBottomBar?: boolean;
@@ -19,6 +20,13 @@ type ListMenuProps = {
 
 export default function ListMenu({ showBottomBar = false }: ListMenuProps) {
   const { colors } = useTheme();
+  const { bumpRefresh } = usePhotoSetsRefresh();
+
+  const handleDeleteAll = async () => {
+    await photoSetStorage.deleteAllPhotoSets();
+    bumpRefresh();
+  };
+
   return (
     <View style={[styles.container, showBottomBar && styles.containerFull]}>
       <Menu
@@ -53,7 +61,7 @@ export default function ListMenu({ showBottomBar = false }: ListMenuProps) {
                   {
                     text: "Delete all",
                     style: "destructive",
-                    onPress: () => photoSetStorage.deleteAllPhotoSets(),
+                    onPress: handleDeleteAll,
                   },
                 ],
               )
@@ -68,7 +76,7 @@ export default function ListMenu({ showBottomBar = false }: ListMenuProps) {
           />
         </MenuOptions>
       </Menu>
-      {showBottomBar ? <BottomBar /> : null}
+      {showBottomBar && <BottomBar />}
     </View>
   );
 }

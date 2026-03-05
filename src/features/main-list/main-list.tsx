@@ -2,22 +2,25 @@ import React from "react";
 
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as FileSystem from "expo-file-system";
-import { Link, useFocusEffect } from "expo-router";
+import { Link } from "expo-router";
 import { FlatList, Image, Pressable, Text, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import BottomBar from "./components/bottom-bar";
 
+import ErrorScreen from "@/components/error-screen";
 import { PhotoSet, PhotoSetMeta } from "@/types";
 import photoSetStorage from "@/util/storage/photo-sets";
-import { useTheme } from "@react-navigation/native";
-import ErrorScreen from "@/components/error-screen";
+import { useIsFocused, useTheme } from "@react-navigation/native";
+import { usePhotoSetsRefresh } from "./photo-sets-context";
 
 export default function MainList() {
   const { colors } = useTheme();
+  const { refreshId } = usePhotoSetsRefresh();
   const [photoSets, setPhotoSets] = React.useState<PhotoSet[]>([]);
   const [isChartedOpen, setIsChartedOpen] = React.useState(false);
   const [hasError, setHasError] = React.useState(false);
+  const isFocused = useIsFocused();
 
   const unchartedSets = React.useMemo(
     () => photoSets.filter((item) => !item.meta.isCharted),
@@ -183,50 +186,49 @@ export default function MainList() {
 
   const keyExtractor = React.useCallback((item: PhotoSet) => item.key, []);
 
-  // necessary to update the list when we pop camera-capture off nav stack
-  useFocusEffect(
-    React.useCallback(() => {
-      const loadPhotoSets = async () => {
-        try {
-          const photosDir = new FileSystem.Directory(
-            FileSystem.Paths.document,
-            "photos",
-          );
-          if (!photosDir.exists) {
-            photosDir.create();
-          }
-          const dirs = photosDir.list();
-          await photoSetStorage.cleanupEmptyPhotoSets(dirs);
-          const cleanedDirs = photosDir.list();
-          setPhotoSets(
-            cleanedDirs
-              .map((dir) => {
-                const metaFile = new FileSystem.File(dir, "meta.json");
-                const meta: PhotoSetMeta = JSON.parse(metaFile.textSync());
-                const thumbnailFile = new FileSystem.File(dir, "thumbnail.jpg");
-                return {
-                  key: dir.name,
-                  thumbnailUri: thumbnailFile.uri,
-                  meta,
-                };
-              })
-              .sort(
-                (a, b) =>
-                  new Date(a.meta.createdAt).getTime() -
-                  new Date(b.meta.createdAt).getTime(),
-              ),
-          );
-        } catch (error) {
-          setHasError(true);
-        }
-      };
-      loadPhotoSets();
-    }, []),
-  );
-
-   if (hasError) {
-      return <ErrorScreen />;
+  const loadPhotoSets = React.useCallback(async () => {
+    try {
+      const photosDir = new FileSystem.Directory(
+        FileSystem.Paths.document,
+        "photos",
+      );
+      if (!photosDir.exists) {
+        photosDir.create();
+      }
+      const dirs = photosDir.list();
+      await photoSetStorage.cleanupEmptyPhotoSets(dirs);
+      const cleanedDirs = photosDir.list();
+      setPhotoSets(
+        cleanedDirs
+          .map((dir) => {
+            const metaFile = new FileSystem.File(dir, "meta.json");
+            const meta: PhotoSetMeta = JSON.parse(metaFile.textSync());
+            const thumbnailFile = new FileSystem.File(dir, "thumbnail.jpg");
+            return {
+              key: dir.name,
+              thumbnailUri: thumbnailFile.uri,
+              meta,
+            };
+          })
+          .sort(
+            (a, b) =>
+              new Date(a.meta.createdAt).getTime() -
+              new Date(b.meta.createdAt).getTime(),
+          ),
+      );
+    } catch (error) {
+      setHasError(true);
     }
+  }, []);
+
+  React.useEffect(() => {
+    if (!isFocused) return;
+    loadPhotoSets();
+  }, [isFocused, refreshId, loadPhotoSets]);
+
+  if (hasError) {
+    return <ErrorScreen />;
+  }
 
   return (
     <View style={{ flex: 1 }}>
@@ -240,18 +242,17 @@ export default function MainList() {
           paddingTop: 24,
         }}
       >
-        {
-            unchartedSets.length === 0 &&
-               <Text
-                  style={{
-                    color: colors.textSecondary,
-                    fontSize: 16,
-                    fontWeight: "400",
-                  }}
-                >
-                  All photos are charted on
-                </Text>
-        }
+        {unchartedSets.length === 0 && (
+          <Text
+            style={{
+              color: colors.textSecondary,
+              fontSize: 16,
+              fontWeight: "400",
+            }}
+          >
+            All photos are charted on
+          </Text>
+        )}
         <FlatList
           data={unchartedSets}
           keyExtractor={keyExtractor}
