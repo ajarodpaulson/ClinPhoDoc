@@ -70,6 +70,38 @@ const updatePhotoSetNotes = (dirName: string, updatedNotes: string) => {
   }
 };
 
+const deletePhotoSetDir = async (dirName: string) => {
+  const dir = getPhotoSetDir(dirName);
+  if (!dir.exists) return;
+
+  try {
+    const metaFile = new FileSystem.File(dir, "meta.json");
+    const meta: PhotoSetMeta = JSON.parse(metaFile.textSync());
+    if (meta.notificationId) {
+      await Notifications.cancelScheduledNotificationAsync(meta.notificationId);
+    }
+  } catch (error) {
+    // Best-effort cleanup; still delete the directory.
+  }
+
+  dir.delete();
+};
+
+const deleteAllPhotoSets = async () => {
+  const photosDir = new FileSystem.Directory(
+    FileSystem.Paths.document,
+    "photos",
+  );
+
+  if (!photosDir.exists) return;
+
+  const allPhotoSetDirs = photosDir.list();
+
+  await Promise.all(
+    allPhotoSetDirs.map((photoSetDir) => deletePhotoSetDir(photoSetDir.name)),
+  );
+};
+
 const cleanupEmptyPhotoSets = async (dirs: FileSystem.Directory[]) => {
   for (const dir of dirs) {
     const metaFile = new FileSystem.File(dir, "meta.json");
@@ -96,5 +128,7 @@ export default {
   addPhotoToPhotoSetDir,
   updatePhotoSetMeta,
   updatePhotoSetNotes,
+  deletePhotoSetDir,
+  deleteAllPhotoSets,
   cleanupEmptyPhotoSets,
 };
