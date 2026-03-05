@@ -8,6 +8,7 @@ import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeabl
 
 import BottomBar from "./components/bottom-bar";
 
+import AnimatedCircleToggle from "@/components/animated-circle-toggle";
 import ErrorScreen from "@/components/error-screen";
 import { PhotoSet, PhotoSetMeta } from "@/types";
 import photoSetStorage from "@/util/storage/photo-sets";
@@ -101,22 +102,19 @@ export default function MainList() {
             style={{
               alignItems: "center",
               flexDirection: "row",
-              gap: 12,
+              gap: 24,
               justifyContent: "flex-start",
               width: "100%",
             }}
           >
-            <Pressable
-              onPress={() => handleMarkCharted(item.key, !item.meta.isCharted)}
-            >
-              <Ionicons
-                name={
-                  item.meta.isCharted ? "radio-button-on" : "radio-button-off"
-                }
-                size={24}
-                color={colors.text}
-              />
-            </Pressable>
+            <AnimatedCircleToggle
+              checked={item.meta.isCharted}
+              onToggle={(nextChecked) =>
+                handleMarkCharted(item.key, nextChecked)
+              }
+              size={24}
+              color={colors.text}
+            />
             <Link
               href={{
                 pathname: `/(core)/image-detail/${item.key}`,
@@ -167,7 +165,7 @@ export default function MainList() {
                 </View>
                 <Image
                   src={item.thumbnailUri}
-                  style={{ height: 56, width: 56 }}
+                  style={{ height: 64, width: 64 }}
                 />
               </Pressable>
             </Link>
@@ -250,7 +248,7 @@ export default function MainList() {
               fontWeight: "400",
             }}
           >
-            All photos are charted on
+            No photos to chart on
           </Text>
         )}
         <FlatList

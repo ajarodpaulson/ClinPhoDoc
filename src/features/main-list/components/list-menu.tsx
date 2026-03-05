@@ -1,5 +1,5 @@
 import { Entypo } from "@expo/vector-icons";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import {
   Menu,
   MenuOption,
@@ -11,8 +11,8 @@ import {
 import photoSetStorage from "@/util/storage/photo-sets";
 
 import { useTheme } from "@react-navigation/native";
-import BottomBar from "./bottom-bar";
 import { usePhotoSetsRefresh } from "../photo-sets-context";
+import BottomBar from "./bottom-bar";
 
 type ListMenuProps = {
   showBottomBar?: boolean;
@@ -49,9 +49,18 @@ export default function ListMenu({ showBottomBar = false }: ListMenuProps) {
             />
           </View>
         </MenuTrigger>
-        <MenuOptions>
-          <MenuOption onSelect={() => alert(`Save`)} text="Save" />
+        <MenuOptions
+          optionsContainerStyle={{
+            minWidth: 100,
+            paddingVertical: 8,
+            paddingHorizontal: 8,
+            alignItems: "center",
+          }}
+        >
           <MenuOption
+            customStyles={{
+              optionText: { fontSize: 24, color: colors.error },
+            }}
             onSelect={() =>
               Alert.alert(
                 "Are you sure?",
@@ -66,14 +75,8 @@ export default function ListMenu({ showBottomBar = false }: ListMenuProps) {
                 ],
               )
             }
-          >
-            <Text style={{ color: colors.error }}>Delete all</Text>
-          </MenuOption>
-          <MenuOption
-            onSelect={() => alert(`Not called`)}
-            disabled={true}
-            text="Disabled"
-          />
+            text="Delete all"
+          ></MenuOption>
         </MenuOptions>
       </Menu>
       {showBottomBar && <BottomBar />}
