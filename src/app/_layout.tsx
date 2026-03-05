@@ -8,6 +8,7 @@ import {ErrorBoundary} from "react-error-boundary";
 import { ErrorScreenFallback } from "@/components/error-screen";
 import AppThemeProvider from "@/components/theme-provider";
 import { PhotoSetsProvider } from "@/features/main-list/photo-sets-context";
+import WelcomeGate from "@/components/welcome-gate";
 
 export default function RootLayout() {
   return (
@@ -16,9 +17,12 @@ export default function RootLayout() {
         <AppThemeProvider>
           <MenuProvider>
             <PhotoSetsProvider>
-              <Stack>
-                <Stack.Screen name="(core)" options={{ headerShown: false }} />
-              </Stack>
+              <WelcomeGate>
+                <Stack>
+                  <Stack.Screen name="/welcome" options={{ headerShown: false }} />
+                  <Stack.Screen name="(core)" options={{ headerShown: false }} />
+                </Stack>
+              </WelcomeGate>
             </PhotoSetsProvider>
           </MenuProvider>
           <StatusBar style="auto" />
