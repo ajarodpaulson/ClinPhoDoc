@@ -1,25 +1,28 @@
-import React from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Redirect } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
+import React from "react";
 
 export default function WelcomeGate({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [status, setStatus] = React.useState<
-    "checking" | "welcome" | "ready"
-  >("checking");
+  const router = useRouter();
+  const pathname = usePathname();
+  const [status, setStatus] = React.useState<"checking" | "ready">("checking");
 
   React.useEffect(() => {
     const check = async () => {
       const value = await AsyncStorage.getItem("hasBeenWelcomed");
-      setStatus(value === "true" ? "ready" : "welcome");
+      if (value !== "true" && pathname !== "/welcome") {
+        router.replace("/welcome");
+      }
+      setStatus("ready");
     };
     check();
-  }, []);
+  }, [pathname, router]);
 
   if (status === "checking") return null;
-  if (status === "welcome") return <Redirect href="/(welcome)/splash" />;
-  if (status === "ready") return <>{children}</>;
+
+  return <>{children}</>;
 }

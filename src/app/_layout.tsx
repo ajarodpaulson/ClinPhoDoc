@@ -19,7 +19,7 @@ export default function RootLayout() {
             <PhotoSetsProvider>
               <WelcomeGate>
                 <Stack>
-                  <Stack.Screen name="/welcome" options={{ headerShown: false }} />
+                  <Stack.Screen name="welcome" options={{ headerShown: true, title: ""}} />
                   <Stack.Screen name="(core)" options={{ headerShown: false }} />
                 </Stack>
               </WelcomeGate>

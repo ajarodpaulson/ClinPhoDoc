@@ -81,7 +81,7 @@ export default function Welcome() {
               alignItems: "center",
               borderRadius: 10,
               paddingVertical: 12,
-              backgroundColor: isConfirmed ? colors.primary : colors.border,
+              backgroundColor: isConfirmed ? colors.success : colors.disabled,
               opacity: pressed ? 0.8 : 1,
             },
           ]}

@@ -19,6 +19,7 @@ export const Colors = {
         icon: '#687076',
         tabIconDefault: '#687076',
         tabIconSelected: tintColorLight,
+        disabled: '#E5E7EB',
     },
     dark: {
         text: '#ECEDEE',
@@ -30,6 +31,7 @@ export const Colors = {
         icon: '#9BA1A6',
         tabIconDefault: '#9BA1A6',
         tabIconSelected: tintColorDark,
+        disabled:'#2F3136',
     },
 };
 
