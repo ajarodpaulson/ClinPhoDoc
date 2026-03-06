@@ -65,7 +65,7 @@ const updatePhotoSetNotes = (dirName: string, updatedNotes: string) => {
   const notesFile = new FileSystem.File(getPhotoSetDir(dirName), "notes.txt");
   if (updatedNotes) {
     notesFile.write(updatedNotes);
-  } else {
+  } else if (notesFile.exists) {
     notesFile.delete();
   }
 };

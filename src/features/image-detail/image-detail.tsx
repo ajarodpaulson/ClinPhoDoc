@@ -1,14 +1,23 @@
 import React from "react";
 
+import ErrorScreen from "@/components/error-screen";
 import { PhotoSetMeta } from "@/types";
 import Fontisto from "@expo/vector-icons/Fontisto";
+import Foundation from "@expo/vector-icons/Foundation";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useTheme } from "@react-navigation/native";
 import * as FileSystem from "expo-file-system";
 import { Stack, useLocalSearchParams, useNavigation } from "expo-router";
-import { Image, Pressable, View, useWindowDimensions } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Gallery } from "react-native-zoom-toolkit";
-import ErrorScreen from "@/components/error-screen";
 
 type PhotoItem = {
   key: string;
@@ -20,6 +29,7 @@ export default function ImageDetail() {
   const navigation = useNavigation();
   const { height, width } = useWindowDimensions();
   const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const availableHeight = Math.max(height - headerHeight, 0);
 
@@ -30,6 +40,12 @@ export default function ImageDetail() {
   const [isCharted, setIsCharted] = React.useState(false);
   const [title, setTitle] = React.useState("");
   const [type, setType] = React.useState("");
+  const [notes, setNotes] = React.useState("");
+  const [isNotesExpanded, setIsNotesExpanded] = React.useState(false);
+  const [isNotesVisible, setIsNotesVisible] = React.useState(false);
+  const notesButtonBottom = Math.max(16, insets.bottom);
+  const notesButtonRight = Math.max(16, insets.right);
+  const notesMaxHeight = Math.max(120, height - headerHeight - insets.top - 120);
 
   const parsePhotoTimestamp = (name: string) => {
     const match = /^photo-(\d+)\.jpg$/.exec(name);
@@ -118,6 +134,17 @@ export default function ImageDetail() {
         setIsCharted(false);
       }
 
+      const notesFile = new FileSystem.File(photosDir, "notes.txt");
+      if (notesFile.exists) {
+        const trimmedNotes = notesFile.textSync().trim();
+        setNotes(trimmedNotes);
+        setIsNotesVisible(Boolean(trimmedNotes));
+      } else {
+        setNotes("");
+        setIsNotesVisible(false);
+      }
+      setIsNotesExpanded(false);
+
       const entries = photosDir.list();
       const files = entries.filter(
         (entry) => entry instanceof FileSystem.File,
@@ -140,6 +167,9 @@ export default function ImageDetail() {
       setPhotos([]);
       setCurrentIndex(0);
       setIsCharted(false);
+      setNotes("");
+      setIsNotesVisible(false);
+      setIsNotesExpanded(false);
       setHasError(true);
     } finally {
       setIsLoading(false);
@@ -187,13 +217,81 @@ export default function ImageDetail() {
       }}
     >
       <Stack.Screen options={{ title: title + (type ? `—${type}` : "") }} />
-      <GalCllery
+      <Gallery
         data={photos}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
         maxScale={4}
         onIndexChange={handleIndexChange}
       />
+      {notes && (
+        <Pressable
+          onPress={() => setIsNotesVisible((prev) => {
+            if (prev) {
+                setIsNotesExpanded(false);
+            }
+            return !prev;
+        })}
+          style={({ pressed }) => [
+            {
+              alignItems: "center",
+              backgroundColor: "rgba(255, 255, 255, 0.18)",
+              borderColor: "rgba(255, 255, 255, 0.45)",
+              borderRadius: 27,
+              borderWidth: 1,
+              bottom: notesButtonBottom,
+              height: 54,
+              justifyContent: "center",
+              position: "absolute",
+              right: notesButtonRight,
+              width: 54,
+              zIndex: 12,
+            },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <Foundation name="clipboard-notes" size={32} color="#ffffff" />
+        </Pressable>
+      )}
+      {notes && isNotesVisible && (
+        <View
+          style={{
+            backgroundColor: "rgba(0, 0, 0, 0.7)",
+            borderRadius: 12,
+            bottom: Math.max(24, insets.bottom + 60),
+            left: 16,
+            padding: 16,
+            position: "absolute",
+            right: 16,
+            zIndex: 11,
+          }}
+        >
+          <Text style={{ color: "#ffffff", fontSize: 16, fontWeight: "600" }}>
+            Notes
+          </Text>
+          <ScrollView style={{ marginTop: 8, maxHeight: notesMaxHeight }}>
+            <Text
+              style={{ color: "#ffffff", lineHeight: 20 }}
+              numberOfLines={isNotesExpanded ? undefined : 4}
+            >
+              {notes}
+            </Text>
+          </ScrollView>
+          {!isNotesExpanded && (
+            <Pressable
+              onPress={() => setIsNotesExpanded(true)}
+              style={({ pressed }) => [
+                { alignSelf: "flex-start", marginTop: 10 },
+                pressed && { opacity: 0.8 },
+              ]}
+            >
+              <Text style={{ color: "#ffffff", fontWeight: "600" }}>
+                More...
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      )}
       <View
         style={{
           alignItems: "center",
