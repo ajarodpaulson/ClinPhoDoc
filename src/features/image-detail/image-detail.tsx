@@ -187,7 +187,7 @@ export default function ImageDetail() {
       }}
     >
       <Stack.Screen options={{ title: title + (type ? `—${type}` : "") }} />
-      <Gallery
+      <GalCllery
         data={photos}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
