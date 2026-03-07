@@ -3,7 +3,7 @@
 - I am not always able to chart at their bedside (e.g., no computer in room, got called away to something else)
 - a common practice at many hospitals is to take pictures of the settings and when time allows use them to document from
 - 2 problems with this:
-    1. pictures are usually stored on device storage, which is not secure even more so if photo repository auto-deploys to cloud (e.g., iCloud or Google Photos)
+    1. pictures are usually stored on device storage, security issues related to other apps having access to photo library or library auto-deploys to cloud (e.g., iCloud or Google Photos)
     2. you don't get any reminders that you need to actually document using the photo
 
 # Solution?
