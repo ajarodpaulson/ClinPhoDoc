@@ -13,7 +13,6 @@ export function PhotoSetsProvider({ children }: { children: React.ReactNode }) {
   const [refreshId, setRefreshId] = React.useState(0);
 
   const bumpRefresh = React.useCallback(() => {
-    console.log('bump refresh called');
     setRefreshId((prev) => prev + 1);
   }, []);
 

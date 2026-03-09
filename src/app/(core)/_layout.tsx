@@ -28,6 +28,14 @@ export default function RootLayout() {
           headerBackTitle: "",
         }}
       />
+      <Stack.Screen
+        name="instructions"
+        options={{
+          title: "Instructions",
+          headerBackButtonDisplayMode: "minimal",
+          headerBackTitle: "",
+        }}
+      />
     </Stack>
   );
 }

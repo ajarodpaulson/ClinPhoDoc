@@ -1,5 +1,5 @@
 import { Entypo } from "@expo/vector-icons";
-import { Alert, StyleSheet, View } from "react-native";
+import { Alert, View } from "react-native";
 import {
   Menu,
   MenuOption,
@@ -11,6 +11,7 @@ import {
 import photoSetStorage from "@/util/storage/photo-sets";
 
 import { useTheme } from "@react-navigation/native";
+import { useRouter } from "expo-router";
 import { usePhotoSetsRefresh } from "../photo-sets-context";
 import BottomBar from "./bottom-bar";
 
@@ -20,6 +21,7 @@ type ListMenuProps = {
 
 export default function ListMenu({ showBottomBar = false }: ListMenuProps) {
   const { colors } = useTheme();
+  const router = useRouter();
   const { bumpRefresh } = usePhotoSetsRefresh();
 
   const handleDeleteAll = async () => {
@@ -28,7 +30,9 @@ export default function ListMenu({ showBottomBar = false }: ListMenuProps) {
   };
 
   return (
-    <View style={[styles.container, showBottomBar && styles.containerFull]}>
+    <View
+      style={[{ position: "relative" }, showBottomBar && { flex: 1 }]}
+    >
       <Menu
         renderer={renderers.Popover}
         rendererProps={{ placement: "bottom", preferredPlacement: "bottom" }}
@@ -59,6 +63,13 @@ export default function ListMenu({ showBottomBar = false }: ListMenuProps) {
         >
           <MenuOption
             customStyles={{
+              optionText: { fontSize: 20, color: colors.text },
+            }}
+            onSelect={() => router.push("/instructions")}
+            text="Instructions"
+          ></MenuOption>
+          <MenuOption
+            customStyles={{
               optionText: { fontSize: 24, color: colors.error },
             }}
             onSelect={() =>
@@ -83,12 +94,3 @@ export default function ListMenu({ showBottomBar = false }: ListMenuProps) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    position: "relative",
-  },
-  containerFull: {
-    flex: 1,
-  },
-});
