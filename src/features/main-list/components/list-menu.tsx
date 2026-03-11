@@ -35,7 +35,15 @@ export default function ListMenu({ showBottomBar = false }: ListMenuProps) {
     >
       <Menu
         renderer={renderers.Popover}
-        rendererProps={{ placement: "bottom", preferredPlacement: "bottom" }}
+        rendererProps={{
+          placement: "bottom",
+          preferredPlacement: "bottom",
+          anchorStyle: {
+            backgroundColor: colors.background,
+            borderWidth: 1,
+            borderColor: colors.tint,
+          },
+        }}
       >
         <MenuTrigger>
           <View
@@ -59,11 +67,14 @@ export default function ListMenu({ showBottomBar = false }: ListMenuProps) {
             paddingVertical: 8,
             paddingHorizontal: 8,
             alignItems: "center",
+            backgroundColor: colors.background,
+            borderWidth: 1,
+            borderColor: colors.tint,
           }}
         >
           <MenuOption
             customStyles={{
-              optionText: { fontSize: 20, color: colors.text },
+              optionText: { fontSize: 24, color: colors.text },
             }}
             onSelect={() => router.push("/instructions")}
             text="Instructions"
