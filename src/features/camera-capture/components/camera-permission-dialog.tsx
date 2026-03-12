@@ -17,11 +17,11 @@ const CameraPermissionDialog = ({
             <Dialog.Title>Camera access</Dialog.Title>
             <Dialog.Content>
               <Text variant="bodyMedium">
-                ClinPhoDoc needs access to your camera to take photos.
+                ClinPhoDoc needs access to your camera so that you can take photos.
               </Text>
             </Dialog.Content>
             <Dialog.Actions>
-              <Button onPress={onRequestPermission}>Allow camera</Button>
+              <Button onPress={onRequestPermission}>Continue</Button>
             </Dialog.Actions>
           </Dialog>
         </Portal>

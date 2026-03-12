@@ -54,7 +54,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow ClinPhoDoc to access your camera"
+          "cameraPermission": "ClinPhoDoc needs access to your camera so that you can take photos."
         }
       ]
     ],

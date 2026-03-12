@@ -45,3 +45,4 @@ app-example
 #added
 src/assets/mock
 build/
+secrets/
