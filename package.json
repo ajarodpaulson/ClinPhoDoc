@@ -10,10 +10,9 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "build:dev:device:ios": "eas build --profile development --platform ios --local --output ./build/ClinPhoDoc-dev.ipa",
-    "build:dev:sim:ios": "eas build --platform ios --profile simulator --local",
-    "build:dev:sim:android": "eas build --profile development --platform android --local --output ./build/ClinPhoDoc-dev.apk",
-    "build:prod:android": "eas build --profile production --platform android --local --output ./build/ClinPhoDoc-release.aab"
+    "build:prod:device:ios": "eas build --profile production --platform ios --local --output ./build/ClinPhoDoc.ipa",
 
+    "build:prod:android": "eas build --profile production --platform android --local --output ./build/ClinPhoDoc-release.aab"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
