@@ -2,12 +2,14 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import React from "react";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function BottomBar() {
   const { colors } = useTheme();
   const router = useRouter();
-  const paddingBottom = Platform.OS === "ios" ? 20 : 8;
+  const insets = useSafeAreaInsets();
+  const paddingBottom = Math.max(8, insets.bottom + 8);
 
   return (
     <View

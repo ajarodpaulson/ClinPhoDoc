@@ -13,10 +13,12 @@ import ErrorScreen from "@/components/error-screen";
 import { PhotoSet, PhotoSetMeta } from "@/types";
 import photoSetStorage from "@/util/storage/photo-sets";
 import { useIsFocused, useTheme } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePhotoSetsRefresh } from "./photo-sets-context";
 
 export default function MainList() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const { refreshId } = usePhotoSetsRefresh();
   const [photoSets, setPhotoSets] = React.useState<PhotoSet[]>([]);
   const [isChartedOpen, setIsChartedOpen] = React.useState(false);
@@ -259,7 +261,7 @@ export default function MainList() {
             gap: 12,
             justifyContent: "space-evenly",
             marginTop: 16,
-            paddingBottom: 96,
+            paddingBottom: 96 + insets.bottom,
             width: "100%",
           }}
           renderItem={renderPhotoSetItem}
